@@ -1,32 +1,45 @@
 # Gestão da Melhoria Contínua
 
-## Objetivo
+Aplicação web para consolidar iniciativas de melhoria contínua, acompanhar indicadores e apoiar a gestão das ações e resultados por unidade, setor e responsável.
 
-Projeto de aplicação web para apoiar a gestão da área de Melhoria Contínua, reunindo o acompanhamento das atividades da área e a visualização dos indicadores-chave de desempenho (KPIs).
+## Funcionalidades identificadas
 
-A proposta é oferecer uma visão organizada das iniciativas, tarefas e resultados, com acesso em desktop e dispositivos móveis.
+- Dashboard gerencial com indicadores e filtros.
+- Importação de planilhas de dados.
+- Consulta e análise de iniciativas de melhoria.
+- Indicadores de economia, pontos gerados e status.
+- Visões por centro fabril, setor, classe e responsável.
+- Ranking e relatórios exportáveis.
+- Upload e visualização de imagens de apoio.
+- Perfis de acesso para analista, gerente e gerente de auditoria.
+- Controle de sessão e encerramento por inatividade.
+- Integração com Supabase para persistência e consulta dos dados.
 
-## Escopo inicial
+## Tecnologias
 
-- Gestão e acompanhamento das atividades relacionadas à Melhoria Contínua.
-- Organização das tarefas e iniciativas da área.
-- Construção e visualização dos KPIs relacionados ao desempenho da área.
-- Interface planejada para utilização em desktop e mobile.
+- HTML5, CSS3 e JavaScript.
+- Supabase JS e PostgreSQL.
+- SheetJS/XLSX para leitura de planilhas.
+- localStorage/sessionStorage para preferências e controle de sessão.
+- Bibliotecas de gráficos e exportação carregadas pelo HTML.
 
-Os tópicos representam o objetivo descrito para o projeto. Não devem ser interpretados como funcionalidades já implementadas ou homologadas.
+## Configuração
 
-## Tecnologias previstas
+O arquivo `config.js` contém a configuração local do Supabase e não deve ser versionado.
 
-A descrição inicial indica uma aplicação web com HTML, CSS e JavaScript. Ainda não há arquivos de implementação versionados nesta branch.
+1. Copie `config.example.js` para `config.js`.
+2. Preencha `SUPABASE_URL` e `SUPABASE_KEY` com os dados do projeto autorizado.
+3. Configure RLS e permissões no Supabase para os perfis utilizados.
+4. Em Windows, execute `iniciar-servidor-facchini-multissistemas.bat` a partir da pasta do sistema.
 
-## Estado do repositório
+A chave utilizada no frontend deve ser pública/publishable. Nunca inclua uma chave `service_role` no navegador ou no repositório.
 
-`main` contém atualmente apenas este `README.md`. Não há código-fonte, modelo de dados, APIs, banco de dados, testes ou configuração de publicação. Por isso, não existe um procedimento de instalação ou execução verificável nesta versão.
+## Dados de entrada
 
-## Próximas definições para a implementação
+A planilha `GERENCIAL GERAL.xlsm` é utilizada como fonte de dados operacionais, mas não foi incluída no GitHub porque contém registros com identificação de autores. Utilize uma cópia autorizada e minimizada fora do repositório.
 
-- Definir o ciclo de vida das iniciativas e tarefas.
-- Especificar responsáveis, prazos, status e critérios de conclusão.
-- Definir os indicadores, fórmulas, fontes de dados e periodicidade de atualização.
-- Estabelecer perfis de acesso e trilha de auditoria, quando aplicáveis.
-- Implementar e testar a experiência responsiva antes de documentar a operação.
+## Segurança e operação
+
+O frontend implementa perfis e controles de sessão, mas a autorização efetiva deve ser garantida também no Supabase, por RLS e permissões de servidor. O controle de interface não substitui políticas do banco.
+
+Consulte [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) e [CHANGELOG.md](CHANGELOG.md).

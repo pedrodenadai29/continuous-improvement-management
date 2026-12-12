@@ -1,0 +1,10 @@
+.DS_Store
+desktop.ini
+.env
+.env.*
+config.js
+node_modules/
+dist/
+coverage/
+*.log
+GERENCIAL GERAL.xlsm

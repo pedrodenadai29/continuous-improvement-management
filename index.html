@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="theme-color" content="#0a0f1a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Melhoria">
+
+  <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+  <title>Facchini - Melhoria Contínua</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <!-- LIBS -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    window.ENV = window.ENV || { SUPABASE_URL: '', SUPABASE_KEY: '' };
+  </script>
+  <script src="config.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">⚙️</div>
+    <div class="logo-text">
+      Melhoria<br><span>Contínua</span>
+    </div>
+  </div>
+
+  <div class="nav-section-title">Principal</div>
+  <div class="nav-item active" data-page="dashboard">
+    <span class="nav-icon">📊</span>
+    <span class="nav-label">Dashboard</span>
+  </div>
+  <div class="nav-item" data-page="melhorias">
+    <span class="nav-icon">📋</span>
+    <span class="nav-label">Melhorias</span>
+    <span class="nav-badge" id="badge-melhorias">0</span>
+  </div>
+  <div class="nav-item" data-page="nova-melhoria">
+  <span class="nav-icon">📝</span>
+  <span class="nav-label">Nova Melhoria</span>
+  <span class="nav-badge" id="badge-pendentes" style="display:none;">0</span>
+</div>
+  <div class="nav-item" data-page="analytics">
+    <span class="nav-icon">📈</span>
+    <span class="nav-label">Analytics</span>
+  </div>
+
+  <div class="nav-section-title">Gestão</div>
+  <div class="nav-item" data-page="metas">
+    <span class="nav-icon">🎯</span>
+    <span class="nav-label">Metas</span>
+  </div>
+  <div class="nav-item" data-page="centros">
+    <span class="nav-icon">🏭</span>
+    <span class="nav-label">Centros Fabris</span>
+  </div>
+  <div class="nav-item" data-page="ranking">
+    <span class="nav-icon">🏆</span>
+    <span class="nav-label">Ranking</span>
+  </div>
+
+  <div class="nav-section-title">Sistema</div>
+  <div class="nav-item" data-page="upload">
+    <span class="nav-icon">📤</span>
+    <span class="nav-label">Upload de Dados</span>
+  </div>
+  <div class="nav-item" data-page="logs">
+    <span class="nav-icon">📝</span>
+    <span class="nav-label">Logs do Sistema</span>
+  </div>
+
+  <!-- Rodapé da sidebar -->
+  <div class="sidebar-footer">
+
+    <!-- Status + badge + tema -->
+    <div class="sidebar-status">
+  <div class="sb-status-left">
+    <span class="sb-dot connecting" id="sb-dot"></span>
+    <span id="sb-label" class="sb-label">Conectando...</span>
+  </div>
+  <div class="sb-status-right">
+    <span class="profile-badge analista" id="profile-badge">ANALISTA</span>
+  </div>
+</div>
+
+    <!-- User card -->
+    <div class="user-card" id="user-card-btn" title="Clique para entrar ou sair">
+      <div class="user-avatar" id="user-avatar">A</div>
+      <div class="user-info">
+        <div class="user-name" id="user-name-sidebar">Visitante</div>
+        <div class="user-role" id="user-role-sidebar">Analista</div>
+      </div>
+      <span id="user-card-icon" class="user-card-icon">🔑</span>
+    </div>
+
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <header id="header">
+
+    <div id="header-title-wrap">
+      <span id="header-title">Dashboard Executivo</span>
+      <span id="header-subtitle">Visão geral de performance e resultados</span>
+    </div>
+
+    <!-- Toggle de tema — fora do title-wrap, irmão dele -->
+    <div class="header-right">
+      <button class="theme-pill-btn" id="theme-toggle-checkbox">
+        <span id="theme-icon">🌙</span>
+        <span id="theme-label-text">Modo Escuro</span>
+      </button>
+    </div>
+
+  </header>
+
+  <main id="content">
+
+      <!-- MODAL RETENÇÃO -->
+<div class="modal-overlay" id="retencao-modal" onclick="if(event.target===this)closeRetencao()">
+  <div class="modal" id="retencao-modal-box" style="display:flex;flex-direction:column;padding:24px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-shrink:0">
+      <div>
+        <div class="modal-title" id="ret-title">Taxa de Retenção</div>
+        <div class="modal-sub" id="ret-sub"></div>
+      </div>
+      <button onclick="closeRetencao()" class="btn btn-ghost" style="font-size:18px;padding:4px 10px">✕</button>
+    </div>
+    <div id="ret-kpis" class="kpi-grid" style="margin-bottom:16px;flex-shrink:0"></div>
+    <div id="ret-body" style="overflow-y:auto;flex:1"></div>
+  </div>
+</div>
+
+      <!-- MODAL DRILL-DOWN -->
+<div class="modal-overlay" id="drilldown-modal" onclick="if(event.target===this)closeDrilldown()">
+  <div class="modal" id="drilldown-modal-box" style="width:auto;min-width:320px;max-width:97vw;max-height:92vh;display:flex;flex-direction:column;padding:24px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-shrink:0">
+      <div>
+        <div class="modal-title" id="dd-title">Detalhes</div>
+        <div class="modal-sub" id="dd-sub"></div>
+      </div>
+      <button onclick="closeDrilldown()" class="btn btn-ghost" style="font-size:18px;padding:4px 10px">✕</button>
+    </div>
+    <!-- KPIs do drill -->
+    <div id="dd-kpis" class="kpi-grid" style="margin-bottom:16px;flex-shrink:0"></div>
+    <!-- Tabela do drill -->
+    <div style="overflow-y:auto;flex:1">
+      <table style="width:100%;border-collapse:collapse" id="dd-table">
+        <thead id="dd-thead" style="position:sticky;top:0;z-index:2"></thead>
+        <tbody id="dd-tbody"></tbody>
+      </table>
+      <div id="dd-empty" style="display:none;text-align:center;padding:40px;color:var(--text2)">
+        Nenhum registro encontrado
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Dashboard Executivo</div>
+      <div class="section-sub" id="dash-last-update">Nenhum dado carregado, faça upload de dados</div>
+    </div>
+    <div class="dashboard-filter-bar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="dashboard-filter-label" style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;white-space:nowrap">Filtrar por</span>
+      <select class="filter-select dashboard-filter-select" id="dash-filter-centro"><option value="">Todos os Centros</option></select>
+      <select class="filter-select dashboard-filter-select" id="dash-filter-ano"><option value="">Todos os Anos</option></select>
+      <select class="filter-select dashboard-filter-select" id="dash-filter-mes"><option value="">Todos os Meses</option></select>
+      <div class="dashboard-filter-actions">
+        <button class="btn btn-ghost dashboard-filter-btn" onclick="limparFiltrosDash()" style="height:34px;padding:6px 12px;font-size:12px;box-sizing:border-box;white-space:nowrap">✕ Limpar filtros</button>
+        <button class="btn btn-ghost dashboard-filter-btn" onclick="exportarRelatorioPDF()" style="height:34px;padding:6px 12px;font-size:12px;box-sizing:border-box;white-space:nowrap">📥 Exportar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+
+<!-- Total de Melhorias — Azul -->
+<div class="kpi-card kpi-blue" style="
+  background:linear-gradient(135deg,#eff6ff 0%,#dbeafe 100%);
+  border:1px solid rgba(0,120,212,0.3);
+  border-left:4px solid #0078d4;cursor:pointer"
+  onclick="ddKpiTotal()">
+  <span style="position:absolute;right:-4px;bottom:-10px;font-size:52px;opacity:0.07;pointer-events:none;line-height:1">📋</span>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+    <div class="kpi-label" style="margin:0;color:#0369a1">Total de Melhorias</div>
+    <span style="font-size:20px">📋</span>
+  </div>
+  <div class="kpi-value" id="kpi-total" style="color:#0369a1"></div>
+  <div style="background:rgba(0,120,212,0.12);border-radius:4px;height:4px;overflow:hidden;margin:8px 0">
+    <div style="height:100%;border-radius:4px;background:#0078d4;width:100%"></div>
+  </div>
+  <div class="kpi-sub" id="kpi-total-sub"></div>
+</div>
+
+<!-- Economia Total — Verde -->
+<div class="kpi-card kpi-green" style="
+  background:linear-gradient(135deg,#f0fdf4 0%,#dcfce7 100%);
+  border:1px solid rgba(22,163,74,0.3);
+  border-left:4px solid #16a34a;cursor:pointer"
+  onclick="ddKpiEconomia()">
+  <span style="position:absolute;right:-4px;bottom:-10px;font-size:52px;opacity:0.07;pointer-events:none;line-height:1">💰</span>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+    <div class="kpi-label" style="margin:0;color:#15803d">Economia Total</div>
+    <span style="font-size:20px">💰</span>
+  </div>
+  <div class="kpi-value" id="kpi-economia" style="color:#15803d"></div>
+  <div style="background:rgba(22,163,74,0.12);border-radius:4px;height:4px;overflow:hidden;margin:8px 0">
+    <div style="height:100%;border-radius:4px;background:#16a34a;width:100%"></div>
+  </div>
+  <div class="kpi-sub" id="kpi-economia-sub"></div>
+</div>
+
+<!-- Meta Global — Vermelho -->
+<div class="kpi-card kpi-red kpi-card-meta" onclick="ddKpiMeta()">
+  <span class="kpi-card-bg-icon">🎯</span>
+
+  <div class="kpi-card-head">
+    <div class="kpi-label kpi-card-title-meta">Meta Global</div>
+    <span class="kpi-card-emoji">🎯</span>
+  </div>
+
+  <div class="kpi-value kpi-card-value-meta" id="kpi-meta"></div>
+
+  <div class="kpi-card-progress">
+    <div class="kpi-card-progress-fill"></div>
+  </div>
+
+  <div class="kpi-sub" id="kpi-meta-sub"></div>
+</div>
+
+<!-- Pontos Gerados — Dourado -->
+<div class="kpi-card kpi-gold" style="
+  background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);
+  border:1px solid rgba(217,119,6,0.3);
+  border-left:4px solid #d97706;cursor:pointer"
+  onclick="ddKpiPontos()">
+  <span style="position:absolute;right:-4px;bottom:-10px;font-size:52px;opacity:0.07;pointer-events:none;line-height:1">⭐</span>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+    <div class="kpi-label" style="margin:0;color:#b45309">Pontos Gerados</div>
+    <span style="font-size:20px">⭐</span>
+  </div>
+  <div class="kpi-value" id="kpi-pontos" style="color:#b45309"></div>
+  <div style="background:rgba(217,119,6,0.12);border-radius:4px;height:4px;overflow:hidden;margin:8px 0">
+    <div style="height:100%;border-radius:4px;background:#d97706;width:100%"></div>
+  </div>
+  <div class="kpi-sub" id="kpi-pontos-sub"></div>
+</div>
+
+<!-- Centros Ativos — Slate -->
+<div class="kpi-card kpi-slate" style="
+  background:linear-gradient(135deg,#f1f5f9 0%,#e2e8f0 100%);
+  border:1px solid rgba(71,85,105,0.3);
+  border-left:4px solid #475569;cursor:pointer"
+  onclick="ddKpiCentros()">
+  <span style="position:absolute;right:-4px;bottom:-10px;font-size:52px;opacity:0.07;pointer-events:none;line-height:1">🏭</span>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+    <div class="kpi-label" style="margin:0;color:#334155">Centros Ativos</div>
+    <span style="font-size:20px">🏭</span>
+  </div>
+  <div class="kpi-value" id="kpi-centros" style="color:#334155"></div>
+  <div style="background:rgba(71,85,105,0.12);border-radius:4px;height:4px;overflow:hidden;margin:8px 0">
+    <div style="height:100%;border-radius:4px;background:#475569;width:100%"></div>
+  </div>
+  <div class="kpi-sub" id="kpi-centros-sub"></div>
+</div>
+
+</div>
+
+<div id="meta-progress-section" style="display:none;margin-bottom:20px">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
+
+    <div class="meta-progress-card">
+
+      <!-- Topo -->
+      <div style="display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:32px;height:32px;border-radius:8px;
+            background:rgba(100,116,139,0.1);border:1px solid rgba(100,116,139,0.22);
+            display:flex;align-items:center;justify-content:center;
+            font-size:16px;flex-shrink:0">🎯</div>
+          <div>
+            <div style="font-family:Montserrat,sans-serif;font-size:12px;font-weight:800;
+              text-transform:uppercase;letter-spacing:0.8px;color:#334155">
+              Progresso da Meta Global
+            </div>
+            <div style="font-size:11px;color:var(--text2);margin-top:1px">
+              Economia realizada vs. meta estabelecida
+            </div>
+          </div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-family:Inter,sans-serif;font-size:28px;font-weight:900;
+            color:#1e293b;line-height:1;font-variant-numeric:tabular-nums"
+            id="meta-pct-label">0%</div>
+          <div style="font-size:10px;color:var(--text2);margin-top:2px;
+            text-transform:uppercase;letter-spacing:0.5px">atingido</div>
+        </div>
+      </div>
+
+      <!-- Barra -->
+      <div class="meta-progress-bar-track" style="position:relative;z-index:1">
+        <div id="meta-progress-bar" style="
+          height:100%;border-radius:999px;width:0%;
+          background:linear-gradient(90deg,#6366f1,#a5b4fc);
+          transition:width 1.2s cubic-bezier(.34,1.56,.64,1);
+          box-shadow:0 0 10px rgba(99,102,241,0.3);
+          position:relative">
+          <span style="position:absolute;top:0;right:0;bottom:0;width:40px;
+            background:linear-gradient(90deg,transparent,rgba(255,255,255,0.4));
+            border-radius:999px"></span>
+        </div>
+      </div>
+
+      <!-- Rodapé -->
+      <div style="display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1;gap:8px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:6px;min-width:0">
+          <span style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text2);white-space:nowrap">Aprovada</span>
+          <strong id="meta-realizado" style="font-size:14px;font-weight:800;color:#16a34a;font-variant-numeric:tabular-nums">R$ 0</strong>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:6px;min-width:0">
+          <span style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text2);white-space:nowrap">Meta</span>
+          <strong id="meta-target" style="font-size:14px;font-weight:800;color:#334155;font-variant-numeric:tabular-nums">R$ 0</strong>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:6px;min-width:0">
+          <span style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text2);white-space:nowrap">Falta</span>
+          <strong id="meta-falta" style="font-size:14px;font-weight:800;color:#dc2626;font-variant-numeric:tabular-nums">R$ 0</strong>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="meta-progress-card">
+
+      <!-- Topo -->
+      <div style="display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:32px;height:32px;border-radius:8px;
+            background:rgba(100,116,139,0.1);border:1px solid rgba(100,116,139,0.22);
+            display:flex;align-items:center;justify-content:center;
+            font-size:16px;flex-shrink:0">🎯</div>
+          <div>
+            <div style="font-family:Montserrat,sans-serif;font-size:12px;font-weight:800;
+              text-transform:uppercase;letter-spacing:0.8px;color:#334155">
+              Progresso da Meta Global
+            </div>
+            <div style="font-size:11px;color:var(--text2);margin-top:1px">
+              Quantidade realizada vs. meta estabelecida
+            </div>
+          </div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-family:Inter,sans-serif;font-size:28px;font-weight:900;
+            color:#1e293b;line-height:1;font-variant-numeric:tabular-nums"
+            id="meta-pct-label-qtd">0%</div>
+          <div style="font-size:10px;color:var(--text2);margin-top:2px;
+            text-transform:uppercase;letter-spacing:0.5px">atingido</div>
+        </div>
+      </div>
+
+      <!-- Barra -->
+      <div class="meta-progress-bar-track" style="position:relative;z-index:1">
+        <div id="meta-progress-bar-qtd" style="
+          height:100%;border-radius:999px;width:0%;
+          background:linear-gradient(90deg,#6366f1,#a5b4fc);
+          transition:width 1.2s cubic-bezier(.34,1.56,.64,1);
+          box-shadow:0 0 10px rgba(99,102,241,0.3);
+          position:relative">
+          <span style="position:absolute;top:0;right:0;bottom:0;width:40px;
+            background:linear-gradient(90deg,transparent,rgba(255,255,255,0.4));
+            border-radius:999px"></span>
+        </div>
+      </div>
+
+      <!-- Rodapé -->
+      <div style="display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1;gap:8px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:6px;min-width:0">
+          <span style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text2);white-space:nowrap">Aprovada</span>
+          <strong id="meta-realizado-qtd" style="font-size:14px;font-weight:800;color:#16a34a;font-variant-numeric:tabular-nums">0</strong>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:6px;min-width:0">
+          <span style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text2);white-space:nowrap">Meta</span>
+          <strong id="meta-target-qtd" style="font-size:14px;font-weight:800;color:#334155;font-variant-numeric:tabular-nums">0</strong>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:6px;min-width:0">
+          <span style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text2);white-space:nowrap">Falta</span>
+          <strong id="meta-falta-qtd" style="font-size:14px;font-weight:800;color:#dc2626;font-variant-numeric:tabular-nums">0</strong>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<!-- LINHA 2: Mensal + Centro + Classe + Economia + Status + Retenção -->
+<div class="charts-grid">
+  <div class="chart-card">
+    <div class="chart-title">📅 Melhorias por Mês</div>
+    <div class="chart-wrap"><canvas id="chart-mensal"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">🏭 Melhorias por Centro Fabril</div>
+    <div class="chart-wrap"><canvas id="chart-centro"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">💰 Economia por Centro Fabril (R$)</div>
+    <div class="chart-wrap"><canvas id="chart-economia-centro"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">🏷️ Distribuição por Classe Primária</div>
+    <div class="chart-wrap"><canvas id="chart-classe"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">✅ Status das Melhorias</div>
+    <div class="chart-wrap"><canvas id="chart-status"></canvas></div>
+  </div>
+
+  <!-- ✅ Card Retenção migrado do Analytics -->
+  <div class="chart-card" onclick="ddRetencao()" title="Clique para ver análise completa de retenção"
+  style="cursor:pointer">
+    <div class="chart-title">
+      🔁 Taxa de Retenção
+      <span style="font-size:11px;color:var(--text2);margin-left:auto">após 90 dias</span>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div>
+        <div id="dash-ret-pct"
+          style="font-family:Inter,sans-serif;font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--text)">
+          —
+        </div>
+        <div id="dash-ret-sub"
+          style="font-size:11px;color:var(--text2);margin-top:4px">
+          Nenhuma verificação ainda
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;text-align:right">
+        <div style="font-size:11px;font-family:Inter,sans-serif">
+          ✅ Em uso &nbsp;<strong id="dash-ret-emuso" style="color:#10B981">0</strong>
+        </div>
+        <div style="font-size:11px;font-family:Inter,sans-serif">
+          ❌ Sem uso &nbsp;<strong id="dash-ret-semuso" style="color:#EF4444">0</strong>
+        </div>
+        <div style="font-size:11px;font-family:Inter,sans-serif">
+          ⏳ Aguardando &nbsp;<strong id="dash-ret-aguard" style="color:#F59E0B">0</strong>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:8px;font-size:10px;color:var(--text2)">
+        <span style="width:56px">Em uso</span>
+        <div class="cc-bar-bg" style="flex:1">
+          <div id="dash-ret-bar-uso" class="cc-bar-fill" style="width:0%;background:#10B981"></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:10px;color:var(--text2)">
+        <span style="width:56px">Sem uso</span>
+        <div class="cc-bar-bg" style="flex:1">
+          <div id="dash-ret-bar-sem" class="cc-bar-fill" style="width:0%;background:#EF4444"></div>
+        </div>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:90px">
+      <canvas id="chart-retencao-dash"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- LINHA 3: Heatmap full width -->
+<div class="charts-grid" style="grid-template-columns:1fr">
+  <div class="chart-card">
+    <div class="chart-title" style="justify-content:space-between">
+      🔥 Heatmap das Melhorias Realizadas
+      <span id="heatmap-back-btn"
+      style="display:none;font-size:11px;cursor:pointer;
+             color:var(--accent);font-weight:600"
+      onclick="renderHeatmap(STATE.data)">
+  ← Voltar aos 12 meses
+</span>
+    </div>
+    <div class="heatmap-labels" id="heatmap-labels"></div>
+    <div class="heatmap" id="heatmap"></div>
+    <div id="heatmap-month-detail" style="display:none;margin-top:12px;font-size:11px;color:var(--text2);text-align:center"></div>
+  </div>
+</div>
+</div>
+
+<!-- MELHORIAS -->
+<div class="page" id="page-melhorias">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Registro de Melhorias</div>
+      <div class="section-sub">Clique em uma linha para ver detalhes</div>
+    </div>
+
+    <button class="btn btn-ghost" onclick="exportCSV()" style="height:34px;padding:6px 12px;font-size:12px;box-sizing:border-box;white-space:nowrap;">
+      📥 Exportar
+    </button>
+  </div>
+
+  <div class="data-table-wrap">
+    <div id="pendentes-banner" class="pendentes-banner" style="display:none;">
+      ⚠ <span id="pendentes-banner-text"></span>
+    </div>
+
+    <!-- BARRA DE FILTROS -->
+    <div class="mel-filter-bar">
+
+      <!-- Período -->
+      <div class="mel-filter-group">
+        <span class="mel-filter-group-label">Período</span>
+        <div class="mel-filter-row">
+          <select class="mel-select" id="filter-ano-table">
+            <option value="">Ano</option>
+          </select>
+          <select class="mel-select" id="filter-mes-table">
+            <option value="">Mês</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mel-filter-sep"></div>
+
+      <!-- Localização -->
+      <div class="mel-filter-group">
+        <span class="mel-filter-group-label">Localização</span>
+        <div class="mel-filter-row">
+          <select class="mel-select" id="filter-centro-table">
+            <option value="">Centro</option>
+          </select>
+          <select class="mel-select" id="filter-setor-table">
+            <option value="">Setor</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mel-filter-sep"></div>
+
+      <!-- Classificação -->
+      <div class="mel-filter-group">
+        <span class="mel-filter-group-label">Classificação</span>
+        <div class="mel-filter-row">
+          <select class="mel-select" id="filter-classe">
+            <option value="">Todas as Classes</option>
+          </select>
+          <select class="mel-select" id="filter-classe-sec">
+            <option value="">Todas as Classes Sec.</option>
+          </select>
+          <select class="mel-select" id="filter-status">
+            <option value="">Status</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mel-filter-sep"></div>
+
+      <!-- Resultado -->
+      <div class="mel-filter-group">
+        <span class="mel-filter-group-label">Resultado</span>
+        <div class="mel-filter-row">
+          <select class="mel-select" id="filter-economia-faixa">
+            <option value="">Economia</option>
+            <option value="zero">Sem retorno</option>
+            <option value="baixo">Baixo (&lt; R$1k)</option>
+            <option value="medio">Médio (1k–10k)</option>
+            <option value="alto">Alto (10k–50k)</option>
+            <option value="excepcional">Excepcional (+50k)</option>
+          </select>
+          <select class="mel-select" id="filter-eficacia-table">
+            <option value="">Eficácia</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mel-filter-sep"></div>
+
+      <!-- Busca -->
+      <div class="mel-filter-group mel-group-search">
+        <span class="mel-filter-group-label">Busca</span>
+        <div class="mel-filter-row">
+          <div class="mel-search-box">
+            <span>🔍</span>
+            <input type="text" id="search-input" placeholder="Título, autor...">
+          </div>
+        </div>
+      </div>
+
+      <!-- Ações -->
+      <div class="mel-filter-actions">
+        <span id="filter-count-label" class="mel-count-label"></span>
+        <div style="display:flex;gap:6px;">
+          <button class="mel-btn-clear" onclick="clearTableFilters()">✕ Limpar filtros</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABELA -->
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr style="vertical-align:middle;">
+            <th style="min-width:48px;max-width:56px;white-space:nowrap;writing-mode:horizontal-tb;text-orientation:mixed;text-align:center;">NR</th>
+            <th style="min-width:90px;max-width:100px;white-space:nowrap;writing-mode:horizontal-tb;text-orientation:mixed;text-align:center;">DATA</th>
+            <th style="min-width:80px;max-width:90px;white-space:nowrap;writing-mode:horizontal-tb;text-orientation:mixed;text-align:center;">CENTRO</th>
+            <th style="min-width:180px;max-width:260px;white-space:normal;writing-mode:horizontal-tb;text-orientation:mixed;text-align:center;">TÍTULO</th>
+            <th style="min-width:90px;max-width:120px;white-space:nowrap;writing-mode:horizontal-tb;text-orientation:mixed;text-align:center;">SETOR</th>
+            <th style="min-width:120px;max-width:160px;white-space:nowrap;writing-mode:horizontal-tb;text-orientation:mixed;text-align:center;">AUTOR</th>
+            <th style="min-width:80px;max-width:100px;white-space:nowrap;writing-mode:horizontal-tb;text-orientation:mixed;text-align:center;">CLASSE</th>
+            <th style="min-width:84px;max-width:110px;white-space:nowrap;writing-mode:horizontal-tb;text-orientation:mixed;text-align:center;">ECONOMIA</th>
+            <th style="min-width:44px;max-width:56px;white-space:nowrap;writing-mode:horizontal-tb;text-orientation:mixed;text-align:center;">PTS</th>
+            <th style="min-width:140px;max-width:180px;white-space:nowrap;writing-mode:horizontal-tb;text-orientation:mixed;text-align:center;">STATUS</th>
+            <th style="min-width:80px;max-width:90px;white-space:nowrap;writing-mode:horizontal-tb;text-orientation:mixed;text-align:center;">EFICÁCIA</th>
+            <th style="min-width:90px;max-width:100px;white-space:nowrap;writing-mode:horizontal-tb;text-orientation:mixed;text-align:center;">AÇÕES</th>
+          </tr>
+        </thead>
+        <tbody id="melhorias-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <div class="pagination-info" id="pagination-info">Nenhum registro</div>
+      <div class="pagination-btns" id="pagination-btns"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR MELHORIA COM FOTOS -->
+<div class="modal-overlay" id="editar-melhoria-modal">
+  <div class="modal" style="max-width:1100px;width:min(1100px,96vw);max-height:92vh;overflow:auto;">
+    <div class="modal-header">
+      <div>
+        <div class="section-title">Editar Melhoria</div>
+        <div class="section-sub">Atualize dados da melhoria, incluindo fotos ANTES e DEPOIS</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('editar-melhoria-modal')">✕</button>
+    </div>
+
+    <div class="modal-body" style="padding:20px 24px 24px;">
+      <input type="hidden" id="edit-id">
+
+      <!-- Campos gerais -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px;">
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;">Nº</label>
+          <input id="edit-nr" type="number" class="mel-input">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;">Data</label>
+          <input id="edit-data" type="date" class="mel-input">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;">Centro</label>
+          <select id="edit-centro" class="mel-select"></select>
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;">Setor</label>
+          <input id="edit-setor" type="text" class="mel-input">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;">Autor</label>
+          <input id="edit-autor" type="text" class="mel-input">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;">Classe</label>
+          <select id="edit-classe" class="mel-select"></select>
+        </div>
+      </div>
+
+      <!-- Título -->
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;">Título</label>
+        <input id="edit-titulo" type="text" class="mel-input" style="width:100%;">
+      </div>
+
+      <!-- FOTOS (primeiro) -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;">Foto ANTES</div>
+          <label for="edit-input-foto-antes" style="display:block;cursor:pointer;">
+            <div id="edit-preview-antes" style="min-height:180px;border:1px dashed var(--border);border-radius:10px;background:var(--bg3);display:flex;align-items:center;justify-content:center;overflow:hidden;">
+              <div style="text-align:center;padding:16px;color:var(--text2);">
+                <div style="font-size:28px;margin-bottom:6px;">📷</div>
+                <div style="font-size:12px;">Clique para adicionar ou trocar a foto ANTES</div>
+              </div>
+            </div>
+          </label>
+          <input
+            id="edit-input-foto-antes"
+            type="file"
+            accept="image/*"
+            style="display:none"
+            onchange="previewFoto(this, 'edit-preview-antes', 'foto-edit-antes-data')"
+          >
+          <input type="hidden" id="foto-edit-antes-data">
+        </div>
+
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;">Foto DEPOIS</div>
+          <label for="edit-input-foto-depois" style="display:block;cursor:pointer;">
+            <div id="edit-preview-depois" style="min-height:180px;border:1px dashed var(--border);border-radius:10px;background:var(--bg3);display:flex;align-items:center;justify-content:center;overflow:hidden;">
+              <div style="text-align:center;padding:16px;color:var(--text2);">
+                <div style="font-size:28px;margin-bottom:6px;">📷</div>
+                <div style="font-size:12px;">Clique para adicionar ou trocar a foto DEPOIS</div>
+              </div>
+            </div>
+          </label>
+          <input
+            id="edit-input-foto-depois"
+            type="file"
+            accept="image/*"
+            style="display:none"
+            onchange="previewFoto(this, 'edit-preview-depois', 'foto-edit-depois-data')"
+          >
+          <input type="hidden" id="foto-edit-depois-data">
+        </div>
+      </div>
+
+      <!-- DESCRIÇÕES (depois das fotos) -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;">Descrição ANTES</label>
+          <textarea id="edit-desc-antes" rows="5" class="mel-input" style="width:100%;resize:vertical;" placeholder="Descreva a situação antes da melhoria..."></textarea>
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;">Descrição DEPOIS</label>
+          <textarea id="edit-desc-depois" rows="5" class="mel-input" style="width:100%;resize:vertical;" placeholder="Descreva a situação após a melhoria..."></textarea>
+        </div>
+      </div>
+
+      <!-- Botões -->
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+        <button class="btn btn-ghost" onclick="closeModal('editar-melhoria-modal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="salvarEdicaoMelhoria()">Salvar Alterações</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- NOVA MELHORIA -->
+<div class="page" id="page-nova-melhoria">
+  <div class="section-header">
+    <div>
+      <div class="section-title">📝 Cadastro de Melhorias</div>
+      <div class="section-sub">Os gerentes de registros devem cadastrar um documento de melhoria para futura análise do gerente auditor</div>
+    </div>
+  </div>
+
+  <div class="chart-card" style="max-width:900px;margin:0 auto;">
+    <div class="chart-title">📋 Dados Gerais</div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:8px;">
+
+      <div class="form-group">
+        <label class="form-label">Data <span style="color:var(--danger)">*</span></label>
+        <input type="date" id="nm-data" class="form-input">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Centro Fabril <span style="color:var(--danger)">*</span></label>
+        <select id="nm-centro" class="form-input">
+          <option value="" selected disabled>Selecione...</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Setor <span style="color:var(--danger)">*</span></label>
+        <input type="text" id="nm-setor" class="form-input" placeholder="Ex: Corte e Dobra">
+      </div>
+
+      <div class="form-group" style="grid-column:1/-1;">
+        <label class="form-label">Título da Melhoria <span style="color:var(--danger)">*</span></label>
+        <input type="text" id="nm-titulo" class="form-input" placeholder="Descreva a melhoria de forma objetiva...">
+      </div>
+
+      <div class="form-group" style="grid-column:1/-1;">
+        <label class="form-label">Autor(es) <span style="color:var(--danger)">*</span></label>
+        <input type="text" id="nm-autor" class="form-input" placeholder="Nome completo (separe por vírgula se houver coautores)">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Classe Primária <span style="color:var(--danger)">*</span></label>
+        <select id="nm-classe" class="form-input">
+          <option value="">Selecione...</option>
+          <option>5S</option>
+          <option>PROCESSO</option>
+          <option>SEGURANÇA</option>
+          <option>QUALIDADE</option>
+          <option>MANUTENÇÃO</option>
+          <option>ERGONOMIA</option>
+          <option>REC. ATIVO</option>
+          <option>ESG</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Classe Secundária</label>
+        <select id="nm-classe-sec" class="form-input">
+          <option value="">Selecione...</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Status <span style="color:var(--danger)">*</span></label>
+        <select id="nm-status" class="form-input">
+          <option value="Aguardando aprovação" selected>Aguardando aprovação</option>
+          <option value="APROVADO">APROVADO</option>
+          <option value="Em Implantação">Em Implantação</option>
+          <option value="REPROVADO">REPROVADO</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Status de Eficácia <span style="color:var(--danger)">*</span></label>
+        <select id="nm-eficacia" class="form-input">
+          <option value="No Verificado" selected>Não Verificado</option>
+          <option value="EM USO">EM USO</option>
+          <option value="SEM USO">SEM USO</option>
+          <option value="DESATIVADO">DESATIVADO</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Economia Anual R$</label>
+        <input type="number" id="nm-economia" class="form-input" placeholder="0,00" min="0" step="0.01">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Análise Financeira</label>
+        <select id="nm-analise" class="form-input">
+          <option value="Não">Não</option>
+          <option value="Sim">Sim</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Pontos</label>
+        <input type="number" id="nm-pontos" class="form-input" placeholder="0" min="0">
+      </div>
+
+      <div class="form-group" style="grid-column:1/-1;">
+        <label class="form-label">Link / Caminho do Arquivo <span style="color:var(--text2);font-weight:400;">(opcional)</span></label>
+        <input type="text" id="nm-link" class="form-input" placeholder="Ex: \\servidor\pasta\arquivo.pdf">
+      </div>
+    </div>
+
+    <!-- Upload de Fotos -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;">
+  <div class="form-group">
+    <label class="form-label" for="input-foto-antes" style="color:#dc2626;">⬅ Foto ANTES <span style="color:var(--danger)">*</span></label>
+    <div
+      class="foto-upload-zone"
+      id="zona-foto-antes"
+      role="button"
+      tabindex="0"
+      onclick="document.getElementById('input-foto-antes').click()"
+      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('input-foto-antes').click();}"
+      style="cursor:pointer;"
+      aria-label="Selecionar foto ANTES"
+    >
+      <div
+        id="preview-antes"
+        style="height:140px;border:1px dashed var(--border);border-radius:8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;"
+      >
+        <div class="foto-placeholder foto-placeholder--camera-only" aria-label="Adicionar foto ANTES">
+          <span class="foto-camera-icon">📷</span>
+        </div>
+      </div>
+    </div>
+
+    <input
+      type="file"
+      id="input-foto-antes"
+      accept="image/*"
+      hidden
+      onchange="previewFoto(this,'preview-antes','foto-antes-data')"
+    >
+    <input type="hidden" id="foto-antes-data">
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="input-foto-depois" style="color:#16a34a;">➡ Foto DEPOIS <span style="color:var(--danger)">*</span></label>
+    <div
+      class="foto-upload-zone"
+      id="zona-foto-depois"
+      role="button"
+      tabindex="0"
+      onclick="document.getElementById('input-foto-depois').click()"
+      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('input-foto-depois').click();}"
+      style="cursor:pointer;"
+      aria-label="Selecionar foto DEPOIS"
+    >
+      <div
+        id="preview-depois"
+        style="height:140px;border:1px dashed var(--border);border-radius:8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;"
+      >
+        <div class="foto-placeholder foto-placeholder--camera-only" aria-label="Adicionar foto DEPOIS">
+          <span class="foto-camera-icon">📷</span>
+        </div>
+      </div>
+    </div>
+
+    <input
+      type="file"
+      id="input-foto-depois"
+      accept="image/*"
+      hidden
+      onchange="previewFoto(this,'preview-depois','foto-depois-data')"
+    >
+    <input type="hidden" id="foto-depois-data">
+  </div>
+</div>
+
+<!-- Descrições ANTES / DEPOIS -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;">
+      <div class="form-group">
+        <label class="form-label" style="color:#dc2626;">⬅ Situação ANTES <span style="color:var(--danger)">*</span></label>
+        <textarea id="nm-desc-antes" class="form-input" rows="5"
+          placeholder="Descreva o problema/situação anterior..."
+          style="resize:vertical;font-family:Inter,sans-serif;line-height:1.5;"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" style="color:#16a34a;">➡ Situação DEPOIS <span style="color:var(--danger)">*</span></label>
+        <textarea id="nm-desc-depois" class="form-input" rows="5"
+          placeholder="Descreva a solução implementada..."
+          style="resize:vertical;font-family:Inter,sans-serif;line-height:1.5;"></textarea>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+      <button class="btn btn-ghost" onclick="limparFormNovaMelhoria()">🗑 Limpar</button>
+      <button class="btn btn-primary" id="btn-salvar-nm" onclick="salvarNovaMelhoria()">✅ Salvar Melhoria</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL FICHA PDF -->
+<div id="ficha-pdf-modal" style="display:none;" class="ficha-pdf-overlay"
+     onclick="if(event.target===this)fecharFichaPDF()">
+  <div class="ficha-pdf-shell">
+    <div class="ficha-no-print ficha-pdf-toolbar">
+      <button class="btn btn-primary" onclick="imprimirFicha()" style="gap:6px">🖨️ Imprimir / Salvar PDF</button>
+      <button class="btn btn-ghost" onclick="fecharFichaPDF()">✕ Fechar</button>
+    </div>
+    <div id="ficha-pdf-content"><!-- preenchido por JS --></div>
+  </div>
+</div>
+
+<!-- ANALYTICS -->
+<div class="page" id="page-analytics">
+  <div class="section-header">
+    <div>
+      <div class="section-title">📊 Analytics Avançado</div>
+      <div class="section-sub">Selecione um grupo para explorar as análises</div>
+    </div>
+  </div>
+
+  <div class="analytics-groups">
+    <div class="ag-card" style="--ag-color:#10B981" onclick="openAgModal('roi')">
+      <div class="ag-icon">💹</div>
+      <div class="ag-title">ROI & Economia</div>
+      <div class="ag-desc">Retorno financeiro do programa, distribuição de valor por faixa, acumulado histórico e quem gera mais economia por melhoria.</div>
+      <div class="ag-pills">
+        <span class="ag-pill">Faixa de ROI</span>
+        <span class="ag-pill">Top 10 por Economia</span>
+        <span class="ag-pill">ROI Acumulado</span>
+        <span class="ag-pill">Eco. Acumulada</span>
+        <span class="ag-pill">ROI por Classe</span>
+        <span class="ag-pill">Eficiência Colab.</span>
+      </div>
+      <div class="ag-footer">
+        <span class="ag-count">6 análises</span>
+        <span class="ag-cta">Explorar <span class="ag-arrow">→</span></span>
+      </div>
+    </div>
+
+    <div class="ag-card" style="--ag-color:#0078d4" onclick="openAgModal('processo')">
+      <div class="ag-icon">📊</div>
+      <div class="ag-title">Processo & Qualidade</div>
+      <div class="ag-desc">Eficiência do programa de melhorias: distribuição por Pareto, taxa de conversão mensal, curva ABC e distribuição por classe secundária.</div>
+      <div class="ag-pills">
+        <span class="ag-pill">Pareto</span>
+        <span class="ag-pill">Taxa de Conversão</span>
+        <span class="ag-pill">Curva ABC</span>
+        <span class="ag-pill">Classe Secundária</span>
+      </div>
+      <div class="ag-footer">
+        <span class="ag-count">4 análises</span>
+        <span class="ag-cta">Explorar <span class="ag-arrow">→</span></span>
+      </div>
+    </div>
+
+    <div class="ag-card" style="--ag-color:#F59E0B" onclick="openAgModal('pessoas')">
+      <div class="ag-icon">👥</div>
+      <div class="ag-title">Pessoas & Engajamento</div>
+      <div class="ag-desc">Quem está contribuindo, quanto produz em economia, volume de submissões e os dias de maior engajamento da equipe.</div>
+      <div class="ag-pills">
+        <span class="ag-pill">Produtividade</span>
+        <span class="ag-pill">Top 10 Volume</span>
+        <span class="ag-pill">Dia da Semana</span>
+      </div>
+      <div class="ag-footer">
+        <span class="ag-count">3 análises</span>
+        <span class="ag-cta">Explorar <span class="ag-arrow">→</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE GRUPO -->
+<div id="ag-modal-overlay">
+  <div id="ag-modal-box">
+    <div id="ag-modal-header">
+      <span id="ag-modal-icon"></span>
+      <div style="flex:1">
+        <div id="ag-modal-title"></div>
+        <div id="ag-modal-sub"></div>
+      </div>
+      <button id="ag-modal-close" onclick="closeAgModal()">✕</button>
+    </div>
+
+<!-- BARRA DE FILTROS -->
+<div class="ag-filter-bar">
+  <span class="ag-filter-label">Filtrar por</span>
+
+  <select id="ag-filter-centro" onchange="STATE.agFilters.centro=this.value; reRenderAgModal()">
+    <option value="">Todos os Centros</option>
+  </select>
+
+  <div class="ag-filter-sep"></div>
+
+  <select id="ag-filter-ano" onchange="STATE.agFilters.ano=this.value; reRenderAgModal()">
+    <option value="">Todos os Anos</option>
+  </select>
+
+  <div class="ag-filter-sep"></div>
+
+  <select id="ag-filter-mes" onchange="STATE.agFilters.mes=this.value; reRenderAgModal()">
+    <option value="">Todos os Meses</option>
+  </select>
+
+  <div class="ag-filter-actions">
+    <button
+      type="button"
+      class="ag-btn-clear"
+      onclick="STATE.agFilters={centro:'',ano:'',mes:''}; populateAgFilters(); reRenderAgModal()"
+    >
+      ✕ Limpar filtros
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-ghost ag-btn-export"
+      onclick="exportarAgAnalise()"
+    >
+      📥 Exportar
+    </button>
+
+    <button
+      type="button"
+      id="ag-logic-info-btn"
+      class="ag-logic-btn"
+      title="Ver lógica de análise"
+    >
+      ?
+    </button>
+  </div>
+</div>
+
+<div id="ag-modal-body"></div>
+  </div>
+</div>
+
+<!-- METAS -->
+<div class="page" id="page-metas">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Gestão de Metas</div>
+      <div class="section-sub">Configure metas mensais por centro fabril</div>
+    </div>
+  </div>
+
+  <!-- Formulário: só adiciona um NOVO centro -->
+  <div class="meta-card" id="meta-edit-card">
+    <div id="meta-gerencia-only" style="display:none;">
+      <div class="meta-card-head">
+        <div class="meta-card-head-copy">
+          <div class="meta-card-title">Adicionar Nova Meta</div>
+          <div class="meta-card-subtitle">Selecione o centro fabril e o ano para realizar o cadastro da meta.</div>
+        </div>
+
+        <button class="meta-add-btn" onclick="addCentroMeta()">
+          <span class="meta-add-btn-icon">+</span>
+          <span>Adicionar Meta</span>
+        </button>
+      </div>
+
+      <div class="meta-form meta-form--compact">
+        <div class="form-group">
+          <label class="form-label">Centro Fabril</label>
+          <select class="form-input" id="meta-centro" required>
+            <option value="" selected disabled hidden>Selecione...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Ano</label>
+          <input type="number" class="form-input" id="meta-ano" value="2026" min="2020" max="2030">
+        </div>
+      </div>
+    </div>
+
+    <div id="meta-analista-msg">
+      <div style="display:flex;align-items:center;gap:10px;padding:12px;background:rgba(243,156,18,0.1);border-radius:8px;border:1px solid rgba(243,156,18,0.3);">
+        <span style="font-size:16px;">🔒</span>
+        <span style="font-size:13px;">Apenas <strong>Gerente de Auditoria</strong> pode definir e editar metas. Faça login para continuar.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabela de centros cadastrados -->
+  <div style="margin-top:20px">
+    <div class="section-header">
+      <div class="section-title">Metas Cadastradas</div>
+    </div>
+
+    <div id="metas-cards-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:16px">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL edição mensal de metas -->
+<div class="modal-overlay" id="meta-mensal-modal">
+  <div class="modal" style="max-width:720px;width:95%">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div>
+        <div class="modal-title" id="mm-title">Metas Mensais</div>
+        <div class="modal-sub" id="mm-sub">Defina a meta de economia e quantidade para cada mês</div>
+      </div>
+      <button onclick="closeModal('meta-mensal-modal')" class="btn btn-ghost" style="font-size:18px;padding:4px 10px">✕</button>
+    </div>
+    <div id="mm-body"></div>
+    <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-primary" onclick="saveMetasMensais()">💾 Salvar Todas</button>
+      <button class="btn btn-ghost" onclick="closeModal('meta-mensal-modal')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+      <!-- CENTROS -->
+<div class="page" id="page-centros">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Centros Fabris</div>
+      <div class="section-sub">Performance e comparativo entre unidades</div>
+    </div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card" style="grid-column:1/-1">
+
+      <div class="chart-title" style="justify-content:space-between">
+        🏭 Score de Performance por Centro
+        <button onclick="toggleScoreInfo()" class="btn btn-ghost"
+          style="font-size:10px;padding:3px 8px" title="Ver fórmula do Score">
+          ℹ️ Fórmula
+        </button>
+      </div>
+
+      <div id="score-info-box" style="
+        display:none;
+        margin-bottom:14px;
+        padding:12px 16px;
+        background:rgba(0,120,212,0.08);
+        border:1px solid rgba(0,120,212,0.25);
+        border-radius:8px;
+        font-size:12px;
+        line-height:1.7">
+        <strong>📐 Como o Score é calculado:</strong><br>
+        <code style="font-size:11px;color:var(--accent)">
+          Score = (% Aprovadas × 40) + (Economia normalizada × 40) + (Qtd normalizada × 20)
+        </code><br><br>
+        <strong>Componentes:</strong><br>
+        🟢 <strong>40%</strong> — Taxa de aprovação: <em>melhorias aprovadas ÷ total do centro × 40</em><br>
+        💰 <strong>40%</strong> — Economia relativa: <em>economia do centro ÷ maior economia entre todos × 40</em><br>
+        📋 <strong>20%</strong> — Volume relativo: <em>qtd de melhorias ÷ maior qtd entre todos × 20</em><br><br>
+        <span style="color:var(--text2);font-size:11px">
+          Um centro com 100% aprovação, maior economia e maior volume atingiria Score 100.
+          A economia e o volume são normalizados pelo melhor centro — não por meta absoluta.
+        </span>
+      </div>
+
+      <div class="chart-wrap-tall">
+        <canvas id="chart-score-centro"></canvas>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="centros-cards" style="
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:16px;
+  margin-bottom:20px">
+</div>
+
+<!-- SUBSTITUA o card de benchmarking -->
+<div style="margin-top:20px">
+  <div class="chart-card">
+    <div class="chart-title" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+      📊 Benchmarking entre Centros
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-ghost" id="bench-mode-grouped"
+          style="font-size:11px;padding:4px 10px;background:var(--accent);color:#fff"
+          onclick="setBenchMode('grouped')">📊 Comparativo</button>
+        <button class="btn btn-ghost" id="bench-mode-individual"
+          style="font-size:11px;padding:4px 10px"
+          onclick="setBenchMode('individual')">🏭 Por Fábrica</button>
+      </div>
+    </div>
+    <div class="chart-wrap-tall" id="benchmark-grouped-wrap">
+      <canvas id="chart-benchmark"></canvas>
+    </div>
+    <!-- Grade individual — gerada dinamicamente -->
+    <div id="benchmark-individual-wrap" style="display:none"></div>
+  </div>
+</div>
+      </div>
+
+<!-- RANKING -->
+<div class="page" id="page-ranking">
+  <div class="section-header ranking-section-header">
+    <div class="ranking-header-copy">
+      <div class="section-title">🏆 Ranking de Colaboradores</div>
+      <div class="section-sub" id="ranking-sub">Baseado na aba Pontos da planilha</div>
+    </div>
+
+    <div class="ranking-filter-bar">
+      <span class="ranking-filter-label">Filtrar por</span>
+
+      <select class="filter-select ranking-filter-select" id="rank-filter-centro">
+        <option value="">Todos Centros</option>
+      </select>
+
+      <select class="filter-select ranking-filter-select" id="rank-filter-ano">
+        <option value="">Todos Anos</option>
+      </select>
+
+      <select class="filter-select ranking-filter-select" id="rank-filter-mes">
+        <option value="">Todos Meses</option>
+      </select>
+
+      <select class="filter-select ranking-filter-select" id="rank-filter-nivel">
+        <option value="">Todos os Níveis</option>
+        <option value="Bronze">Bronze</option>
+        <option value="Prata">Prata</option>
+        <option value="Ouro">Ouro</option>
+        <option value="Platina">Platina</option>
+        <option value="Diamante">Diamante</option>
+      </select>
+
+      <div class="search-box ranking-search-box">
+        <span>🔎</span>
+        <input
+          type="text"
+          id="rank-search-nome"
+          placeholder="Buscar colaborador..."
+          oninput="filterRankingLista()"
+        />
+      </div>
+
+      <div class="ranking-filter-actions">
+        <button
+          class="btn btn-ghost ranking-filter-btn"
+          onclick="
+            document.getElementById('rank-filter-centro').value='';
+            document.getElementById('rank-filter-ano').value='';
+            document.getElementById('rank-filter-mes').value='';
+            document.getElementById('rank-search-nome').value='';
+            document.getElementById('rank-filter-nivel').value='';
+            renderRanking();
+          "
+        >
+          ✕ Limpar filtros
+        </button>
+
+        <button
+          class="btn btn-ghost ranking-filter-btn"
+          onclick="exportRanking()"
+        >
+          📥 Exportar
+        </button>
+      </div>
+
+      <button
+        id="btn-excluidos"
+        class="btn btn-ghost ranking-filter-btn"
+        onclick="abrirPainelExcluidos()"
+        style="display:none;color:var(--danger);border-color:rgba(231,76,60,0.3)"
+      >
+        Excluídos
+        <span
+          id="badge-excluidos"
+          class="nav-badge"
+          style="display:none;background:rgba(231,76,60,0.2);color:#e74c3c;margin-left:2px"
+        >0</span>
+      </button>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+    <!-- 1º Lugar -->
+    <div class="rank-podio-card rank-gold"
+        style="position:relative;overflow:hidden;border-radius:var(--radius);padding:12px 14px;background:linear-gradient(135deg,#fffbea 0%,#fff8d6 100%);border:1px solid rgba(255,215,0,0.45);border-top:3px solid #ffd700;box-shadow:0 4px 20px rgba(255,215,0,0.12);transition:transform .25s,box-shadow .25s;cursor:default;"
+        onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 10px 32px rgba(255,215,0,0.28)'"
+        onmouseout="this.style.transform='';this.style.boxShadow='0 4px 20px rgba(255,215,0,0.12)'">
+      <span style="position:absolute;right:-6px;bottom:-10px;font-size:56px;opacity:0.07;pointer-events:none;line-height:1;">🏆</span>
+      <div style="font-size:18px;margin-bottom:5px;">🥇</div>
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:rgba(0,0,0,0.4);margin-bottom:3px;">1º Lugar</div>
+      <div id="rank-1st" style="font-size:14px;font-weight:800;color:#b8860b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;"></div>
+      <div id="rank-1st-pts" style="font-size:11px;font-weight:600;color:rgba(180,130,0,0.65);margin-top:2px;"></div>
+    </div>
+
+    <!-- 2º Lugar -->
+    <div class="rank-podio-card rank-silver"
+        style="position:relative;overflow:hidden;border-radius:var(--radius);padding:12px 14px;background:linear-gradient(135deg,#f5f6f8 0%,#eceef2 100%);border:1px solid rgba(150,150,160,0.35);border-top:3px solid #c0c0c0;box-shadow:0 4px 20px rgba(150,150,160,0.1);transition:transform .25s,box-shadow .25s;cursor:default;"
+        onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 10px 32px rgba(150,150,160,0.24)'"
+        onmouseout="this.style.transform='';this.style.boxShadow='0 4px 20px rgba(150,150,160,0.1)'">
+      <span style="position:absolute;right:-6px;bottom:-10px;font-size:56px;opacity:0.07;pointer-events:none;line-height:1;">🥈</span>
+      <div style="font-size:18px;margin-bottom:5px;">🥈</div>
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:rgba(0,0,0,0.4);margin-bottom:3px;">2º Lugar</div>
+      <div id="rank-2nd" style="font-size:14px;font-weight:800;color:#707080;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;"></div>
+      <div id="rank-2nd-pts" style="font-size:11px;font-weight:600;color:rgba(100,100,120,0.65);margin-top:2px;"></div>
+    </div>
+
+    <!-- 3º Lugar -->
+    <div class="rank-podio-card rank-bronze"
+        style="position:relative;overflow:hidden;border-radius:var(--radius);padding:12px 14px;background:linear-gradient(135deg,#fff5eb 0%,#ffecd4 100%);border:1px solid rgba(205,127,50,0.35);border-top:3px solid #cd7f32;box-shadow:0 4px 20px rgba(205,127,50,0.1);transition:transform .25s,box-shadow .25s;cursor:default;"
+        onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 10px 32px rgba(205,127,50,0.24)'"
+        onmouseout="this.style.transform='';this.style.boxShadow='0 4px 20px rgba(205,127,50,0.1)'">
+      <span style="position:absolute;right:-6px;bottom:-10px;font-size:56px;opacity:0.07;pointer-events:none;line-height:1;">🥉</span>
+      <div style="font-size:18px;margin-bottom:5px;">🥉</div>
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:rgba(0,0,0,0.4);margin-bottom:3px;">3º Lugar</div>
+      <div id="rank-3rd" style="font-size:14px;font-weight:800;color:#a0522d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;"></div>
+      <div id="rank-3rd-pts" style="font-size:11px;font-weight:600;color:rgba(160,80,20,0.65);margin-top:2px;"></div>
+    </div>
+
+    <!-- Participantes -->
+    <div class="rank-podio-card rank-participantes"
+        style="position:relative;overflow:hidden;border-radius:var(--radius);padding:12px 14px;background:linear-gradient(135deg,#eef4ff 0%,#deeaff 100%);border:1px solid rgba(0,120,212,0.25);border-top:3px solid #0078d4;box-shadow:0 4px 20px rgba(0,120,212,0.08);transition:transform .25s,box-shadow .25s;cursor:default;"
+        onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 10px 32px rgba(0,120,212,0.2)'"
+        onmouseout="this.style.transform='';this.style.boxShadow='0 4px 20px rgba(0,120,212,0.08)'">
+      <span style="position:absolute;right:-6px;bottom:-10px;font-size:56px;opacity:0.06;pointer-events:none;line-height:1;">👥</span>
+      <div style="font-size:18px;margin-bottom:5px;">👥</div>
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:rgba(0,0,0,0.4);margin-bottom:3px;">Participantes</div>
+      <div id="rank-total-colab" style="font-size:22px;font-weight:800;color:#0078d4;line-height:1.1;font-variant-numeric:tabular-nums;">0</div>
+      <div style="font-size:11px;font-weight:600;color:rgba(0,90,180,0.55);margin-top:2px;">colaboradores ativos</div>
+    </div>
+  </div>
+
+  <div class="charts-grid" style="grid-template-columns:1fr 1fr;margin-bottom:16px;">
+    <div class="chart-card">
+      <div class="chart-title">📊 Distribuição de Níveis</div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="chart-niveis"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">🏆 Top Colaboradores</div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="chart-top-colab"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-card" style="margin-bottom:16px;">
+    <div class="chart-title">🎖️ Panorama de Níveis</div>
+    <div style="margin-top:4px;" id="level-legend"></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title" style="justify-content:space-between;">👥 Colaboradores</div>
+    <div id="ranking-list" class="ranking-list"></div>
+    <div id="ranking-pagination" class="pagination" style="border-top:1px solid var(--border);margin-top:4px;"></div>
+  </div>
+</div>
+
+      <!-- UPLOAD -->
+<div class="page" id="page-upload">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Upload de Dados</div>
+      <div class="section-sub">Upsert inteligente — dados novos inseridos, existentes preservados</div>
+    </div>
+  </div>
+
+  <!-- Aviso de restrição para analista -->
+  <div id="upload-analista-msg" style="display:none;margin-bottom:16px">
+    <div style="display:flex;align-items:center;gap:10px;padding:12px;
+                background:rgba(243,156,18,0.1);border-radius:8px;
+                border:1px solid rgba(243,156,18,0.3);">
+      <span style="font-size:16px">🔒</span>
+      <span style="font-size:13px">
+        Apenas o <strong>Gerente de Auditoria</strong> pode fazer upload de dados.
+        Faça login para continuar.
+      </span>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+
+    <!-- Card: Zona de Upload -->
+    <div class="chart-card" style="display:flex;flex-direction:column;gap:16px">
+      <div class="chart-title">📂 Importar Planilha</div>
+
+      <div class="upload-zone" id="upload-zone"
+           onclick="document.getElementById('excel-input2').click()">
+        <div class="upload-zone-icon">📊</div>
+        <div class="upload-zone-text">Clique ou arraste o arquivo aqui</div>
+        <div class="upload-zone-sub">Suporte .xlsx, .xls · lê abas <strong>Lista Resumo</strong> e <strong>Pontos</strong></div>
+      </div>
+
+      <input type="file" id="excel-input2" accept=".xlsx,.xls" style="display:none">
+
+      <!-- Progresso -->
+      <div id="upload-progress-wrap" style="display:none" class="upload-progress-wrap">
+        <div class="upload-progress-label" id="upload-progress-label">Processando...</div>
+        <div class="upload-progress-bar-bg">
+          <div class="upload-progress-bar" id="upload-progress-bar" style="width:0"></div>
+        </div>
+      </div>
+
+      <!-- Status sucesso -->
+      <div id="upload-status" style="display:none;padding:12px 14px;
+           background:rgba(39,174,96,0.1);border:1px solid rgba(39,174,96,0.3);
+           border-radius:8px;font-size:13px;line-height:1.6">
+        <span id="upload-status-text"></span>
+      </div>
+    </div>
+
+    <!-- Card: Instruções -->
+    <div class="chart-card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="chart-title">📋 Como usar</div>
+
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:flex-start;gap:10px;
+                    background:var(--bg3);border-radius:8px;padding:10px 12px">
+          <span style="font-size:18px;flex-shrink:0">1️⃣</span>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--text)">Prepare o arquivo</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:2px">
+              O arquivo deve conter as abas <strong style="color:var(--text)">Lista Resumo</strong> e <strong style="color:var(--text)">Pontos</strong> no formato padrão.
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:flex-start;gap:10px;
+                    background:var(--bg3);border-radius:8px;padding:10px 12px">
+          <span style="font-size:18px;flex-shrink:0">2️⃣</span>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--text)">Arraste ou selecione</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:2px">
+              Arraste o arquivo para a zona de upload ou clique para abrir o seletor de arquivos.
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:flex-start;gap:10px;
+                    background:var(--bg3);border-radius:8px;padding:10px 12px">
+          <span style="font-size:18px;flex-shrink:0">3️⃣</span>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--text)">Upsert automático</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:2px">
+              Registros novos são inseridos. Existentes são atualizados. Nenhum dado é perdido.
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:flex-start;gap:10px;
+                    background:rgba(0,120,212,0.08);border-radius:8px;padding:10px 12px;
+                    border:1px solid rgba(0,120,212,0.2)">
+          <span style="font-size:18px;flex-shrink:0">🔒</span>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--accent)">Acesso restrito</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:2px">
+              Upload disponível apenas para <strong style="color:var(--text)">gerência autenticada</strong>.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Histórico de uploads -->
+<div class="chart-card">
+  <div class="chart-title" style="justify-content:space-between">
+    Histórico de Uploads
+    <button id="btn-clear-upload" class="btn btn-ghost" onclick="clearUploadHistory()"
+      style="font-size:11px;padding:4px 10px;color:var(--danger);border-color:rgba(231,76,60,0.3)">
+      Limpar
+    </button>
+  </div>
+  <div id="upload-history-list" class="ranking-list"></div>
+</div>
+</div>
+
+<!-- LOGS -->
+<div class="page" id="page-logs">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Logs do Sistema</div>
+      <div class="section-sub">Auditoria completa de ações</div>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;white-space:nowrap;">Filtrar por</span>
+
+      <select class="filter-select" id="filter-log-tipo" onchange="renderLogs()">
+        <option value="">Todas as Ações</option>
+      </select>
+
+      <div class="search-box">
+        🔍 <input type="text" id="search-log" placeholder="Buscar..." oninput="debounce(renderLogs, 300)()">
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center;white-space:nowrap;flex-shrink:0;">
+        <button
+          class="btn btn-ghost"
+          onclick="document.getElementById('filter-log-tipo').value='';document.getElementById('search-log').value='';renderLogs();"
+          style="height:34px;padding:6px 12px;font-size:12px;box-sizing:border-box;white-space:nowrap;"
+        >
+          ✕ Limpar filtros
+        </button>
+        <button
+          class="btn btn-ghost"
+          onclick="exportLogs()"
+          style="height:34px;padding:6px 12px;font-size:12px;box-sizing:border-box;white-space:nowrap;"
+        >
+          📥 Exportar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title" style="justify-content:space-between;">
+      Registros de Atividades
+      <button
+        id="btn-clear-logs"
+        class="btn btn-ghost"
+        onclick="clearLogs()"
+        style="font-size:11px;padding:4px 10px;color:var(--danger);border-color:rgba(231,76,60,0.3);"
+      >
+        Limpar
+      </button>
+    </div>
+
+    <div id="logs-list">
+      <div class="empty-state">
+        <div class="empty-icon">📝</div>
+        <div class="empty-title">Nenhum log registrado</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    </main>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast-container"></div>
+
+<!-- MODAL LOGIN -->
+<div class="modal-overlay" id="login-modal">
+  <div class="modal login-modal">
+
+    <div class="login-header">
+      <div class="login-logo">💡</div>
+      <div>
+        <div class="login-modal-title">Acesso ao Sistema</div>
+        <div class="login-modal-sub">Selecione seu perfil ou registre uma nova melhoria</div>
+      </div>
+    </div>
+
+    <div class="profile-grid">
+      <button type="button" class="profile-card selected" id="btn-analista"
+        onclick="selectRole('analista')" aria-label="Entrar como Analista">
+        <div class="profile-icon">👷</div>
+        <div class="profile-name">ANALISTA</div>
+        <div class="profile-desc">Visualização</div>
+      </button>
+
+      <button type="button" class="profile-card" id="btn-gerencia"
+        onclick="selectRole('gerencia')" aria-label="Entrar como Gerência">
+        <div class="profile-icon">👔</div>
+        <div class="profile-name">GERÊNCIA</div>
+        <div class="profile-desc">Administração</div>
+      </button>
+    </div>
+
+    <button type="button" class="improvement-card" id="btn-lancar-melhoria"
+      onclick="selectRole('lancar-melhoria')" aria-label="Lançar nova melhoria">
+      <div class="improvement-icon">🚀</div>
+      <div class="improvement-title">LANÇAR MELHORIA</div>
+      <div class="improvement-desc">Cadastre uma oportunidade agora</div>
+      <div class="improvement-action">Registrar melhoria →</div>
+    </button>
+
+    <div id="gerencia-login-wrap" style="display:none">
+      <div class="form-group">
+        <label class="form-label" for="gerencia-email">E-mail</label>
+        <input type="email" class="form-input" id="gerencia-email"
+          placeholder="gerencia@facchini.com.br" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="gerencia-password">Senha</label>
+        <input type="password" class="form-input" id="gerencia-password"
+          placeholder="••••••••" autocomplete="current-password"
+          onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div id="login-error" role="alert"></div>
+    </div>
+
+    <div class="login-actions">
+      <button type="button" class="btn login-main-btn" id="btn-do-login"
+        onclick="doLogin()">✅ Entrar como Analista</button>
+      <button type="button" class="btn btn-ghost"
+        onclick="closeModal('login-modal')">Cancelar</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL LOGOUT -->
+<div class="modal-overlay" id="logout-modal" onclick="if(event.target===this)closeLogoutModal()">
+  <div class="modal" style="max-width:380px;width:95%;padding:28px;text-align:center">
+    <div style="font-size:36px;margin-bottom:12px">🚪</div>
+    <div class="modal-title" style="justify-content:center;margin-bottom:6px">Sair da conta?</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:24px;word-break:break-all">
+      <span id="logout-email" style="color:var(--accent);font-weight:600"></span>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn btn-ghost" onclick="closeLogoutModal()" style="min-width:100px">Cancelar</button>
+      <button class="btn" onclick="confirmLogout()" style="min-width:100px;background:rgba(231,76,60,0.15);color:#e74c3c;border:1px solid rgba(231,76,60,0.3)">Sair</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LIMPAR LOGS -->
+<div class="modal-overlay" id="clear-logs-modal">
+  <div class="modal" style="max-width:380px;width:95%;padding:28px;text-align:center">
+    <div style="font-size:36px;margin-bottom:12px">🗑️</div>
+    <div class="modal-title" style="justify-content:center;margin-bottom:6px">Limpar os logs do sistema?</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:24px">
+      Todos os registros de auditoria serão apagados permanentemente.
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;align-items:center">
+      <button class="btn btn-ghost" onclick="closeModal('clear-logs-modal')" style="min-width:100px">Cancelar</button>
+      <button class="btn" onclick="confirmClearLogs()" style="min-width:100px;background:rgba(231,76,60,0.15);color:#e74c3c;border:1px solid rgba(231,76,60,0.3)">Limpar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LIMPAR HISTÓRICO DE UPLOADS -->
+<div class="modal-overlay" id="clear-upload-modal" onclick="if(event.target===this)closeModal('clear-upload-modal')">
+  <div class="modal" style="max-width:380px;width:95%;padding:28px;text-align:center">
+    <div style="font-size:36px;margin-bottom:12px">🗑️</div>
+    <div class="modal-title" style="justify-content:center;margin-bottom:6px">Limpar histórico de uploads?</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:24px">
+      Todo o histórico de arquivos enviados será apagado permanentemente.
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;align-items:center">
+      <button class="btn btn-ghost" onclick="closeModal('clear-upload-modal')" style="min-width:100px">Cancelar</button>
+      <button class="btn" onclick="confirmClearUpload()" style="min-width:100px;background:rgba(231,76,60,0.15);color:#e74c3c;border:1px solid rgba(231,76,60,0.3)">Limpar</button>
+    </div>
+  </div>
+</div>
+
+<div id="theme-freeze-overlay" style="position:fixed;inset:0;z-index:99999;display:none;
+     pointer-events:all;
+     flex-direction:column;align-items:center;justify-content:center;gap:16px;">
+
+  <!-- id adicionado aqui, color removido do style (controlado pelo JS) -->
+  <div id="theme-freeze-titulo"
+       style="font-family:Montserrat,sans-serif;font-size:22px;font-weight:900;
+              letter-spacing:2px;text-transform:uppercase;">
+    Melhoria<span style="color:#F59E0B">Contínua</span>
+  </div>
+
+  <div id="theme-freeze-icon" style="font-size:36px;animation:themeSpin 1s linear infinite;">⚙️</div>
+
+  <div id="theme-freeze-msg" style="
+    font-family:Inter,sans-serif;font-size:13px;
+    font-weight:600;letter-spacing:2px;text-transform:uppercase;
+    color:#F59E0B;animation:themeTextPulse 1s ease-in-out infinite;">
+    Alternando Tema
+  </div>
+
+  <div style="width:180px;height:3px;border-radius:999px;
+    background:rgba(245,158,11,0.2);overflow:hidden;">
+    <div id="theme-freeze-bar"
+         style="height:100%;width:0%;border-radius:999px;
+                background:linear-gradient(90deg,#F59E0B,#FBBF24);
+                transition:width 1.5s ease;"></div>
+  </div>
+</div>
+
+<!-- MODAL REMOVER METAS DO CENTRO -->
+<div class="modal-overlay" id="deletar-meta-centro-modal" onclick="if(event.target===this)closeModal('deletar-meta-centro-modal')">
+  <div class="modal" style="max-width:400px;width:95%;padding:28px;text-align:center">
+    <div style="font-size:36px;margin-bottom:12px">🗑️</div>
+    <div class="modal-title" style="justify-content:center;margin-bottom:6px">Remover metas?</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:8px">
+      Você está prestes a remover todas as metas de:
+    </div>
+    <div style="margin-bottom:20px;padding:10px 14px;background:rgba(231,76,60,0.07);border-radius:8px;border:1px solid rgba(231,76,60,0.2)">
+      <span id="deletar-meta-centro-label"
+        style="font-family:Inter,sans-serif;font-size:13px;font-weight:700;color:var(--text);word-break:break-word;line-height:1.4;display:block"></span>
+    </div>
+    <div style="font-size:11px;color:var(--text2);margin-bottom:24px">
+      Esta ação é <strong style="color:var(--danger)">permanente</strong> e não pode ser desfeita.
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn btn-ghost" onclick="closeModal('deletar-meta-centro-modal')"
+        style="min-width:100px">Cancelar</button>
+      <button class="btn" onclick="confirmarDeletarMetaCentro()"
+        style="min-width:100px;background:rgba(231,76,60,0.15);color:#e74c3c;border:1px solid rgba(231,76,60,0.3)">
+        Remover
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DELETAR MELHORIA -->
+<div class="modal-overlay" id="deletar-melhoria-modal">
+  <div class="modal" style="max-width:380px;width:95%;padding:28px;text-align:center">
+    <div style="font-size:36px;margin-bottom:12px">🗑️</div>
+    <div class="modal-title" style="justify-content:center;margin-bottom:6px">Deletar melhoria?</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:24px">
+      <strong id="deletar-melhoria-titulo" style="color:var(--text)"></strong><br>
+      Esta ação é permanente e não pode ser desfeita.
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn btn-ghost" onclick="closeModal('deletar-melhoria-modal')" style="min-width:100px">Cancelar</button>
+      <button class="btn" onclick="confirmarDeletarExec()"
+        style="min-width:100px;background:rgba(231,76,60,0.15);color:#e74c3c;border:1px solid rgba(231,76,60,0.3)">
+        Deletar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- PAINEL EXCLUSÃO RANKING -->
+<div id="excluded-panel" class="modal-overlay">
+  <div class="modal" style="max-width:500px;width:95%;padding:24px;box-sizing:border-box">
+
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <div class="modal-title" style="margin-bottom:2px">🚫 Excluídos do Ranking</div>
+        <div style="font-size:12px;color:var(--text2)">Colaboradores ocultados da aba Ranking</div>
+      </div>
+      <button class="btn btn-ghost" onclick="closeModal('excluded-panel')"
+        style="width:32px;height:32px;padding:0;font-size:18px;flex-shrink:0">×</button>
+    </div>
+
+    <!-- Formulário adicionar (só auditoria) -->
+    <div id="excluidos-add-wrap" style="display:none;margin-bottom:16px">
+      <div style="display:flex;flex-direction:column;gap:8px">
+
+        <!-- Campo nome com autocomplete -->
+        <div style="position:relative">
+          <input type="text" id="excluidos-input-autor" class="form-input"
+            placeholder="Nome do colaborador..."
+            style="width:100%;height:34px;padding:6px 10px;font-size:12px;box-sizing:border-box"
+            oninput="filtrarSugestoesExcluidos(this.value)"
+            onkeydown="if(event.key==='Enter')excluirColaborador()"
+            autocomplete="off">
+          <div id="excluidos-sugestoes" style="
+            display:none;position:absolute;top:100%;left:0;right:0;z-index:999;
+            background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+            box-shadow:0 4px 16px rgba(0,0,0,0.12);max-height:180px;overflow-y:auto;
+            margin-top:2px"></div>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;width:100%;box-sizing:border-box">
+          <input type="text" id="excluidos-input-motivo" class="form-input"
+            placeholder="Motivo (opcional)..."
+            style="flex:1 1 auto;min-width:0;width:auto;height:34px;padding:6px 10px;font-size:12px;box-sizing:border-box"
+            onkeydown="if(event.key==='Enter')excluirColaborador()">
+          <button class="btn btn-ghost" onclick="excluirColaborador()"
+            style="height:34px;min-width:96px;padding:6px 14px;font-size:12px;white-space:nowrap;
+                  color:var(--danger);border-color:rgba(231,76,60,0.3);flex:0 0 auto;box-sizing:border-box">
+            + Excluir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lista excluídos -->
+    <div id="excluidos-lista" style="display:flex;flex-direction:column;gap:6px;
+      max-height:380px;overflow-y:auto"></div>
+
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- INTRO SCREEN                                                  -->
+<!-- ============================================================ -->
+<div id="intro-screen">
+
+  <!-- Partículas decorativas -->
+  <div style="position:absolute;inset:0;pointer-events:none;overflow:hidden">
+    <div class="intro-orb intro-orb-1"></div>
+    <div class="intro-orb intro-orb-2"></div>
+    <div class="intro-orb intro-orb-3"></div>
+  </div>
+
+  <!-- Conteúdo central -->
+  <div id="intro-content" style="
+    display:flex;flex-direction:column;align-items:center;gap:20px;
+    position:relative;z-index:1;">
+
+    <div class="intro-item-1" style="
+      width:72px;height:72px;border-radius:20px;
+      background:rgba(245,158,11,0.12);
+      border:1px solid rgba(245,158,11,0.35);
+      display:flex;align-items:center;justify-content:center;
+      font-size:34px;box-shadow:0 0 40px rgba(245,158,11,0.2);">⚙️
+    </div>
+
+    <div class="intro-item-2" style="text-align:center;line-height:1.2;">
+  <div
+    class="intro-mobile-title"
+    style="
+      font-family:Montserrat,sans-serif;
+      font-size:32px;
+      font-weight:900;
+      letter-spacing:3px;
+      text-transform:uppercase;
+      color:#fff;
+    "
+  >
+    <span>Melhoria</span><span style="color:#F59E0B;"> Contínua</span>
+  </div>
+
+  <div
+    style="
+      font-family:Inter,sans-serif;
+      font-size:12px;
+      font-weight:500;
+      letter-spacing:2px;
+      text-transform:uppercase;
+      color:rgba(255,255,255,0.35);
+      margin-top:6px;
+    "
+  >
+    Facchini Group · Sistema de Gestão
+  </div>
+</div>
+
+    <div class="intro-item-3" style="width:48px;height:2px;border-radius:999px;
+      background:linear-gradient(90deg,transparent,#F59E0B,transparent);"></div>
+
+    <div class="intro-item-4" style="
+      font-family:Inter,sans-serif;font-size:13px;color:rgba(255,255,255,0.5);
+      letter-spacing:0.5px;text-align:center;line-height:1.6;max-width:320px;">
+      Indicadores · Melhorias · Metas · Ranking
+    </div>
+
+    <div class="intro-item-5" style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+      <div style="width:220px;height:3px;border-radius:999px;
+        background:rgba(255,255,255,0.06);overflow:hidden;
+        animation:barPulse 2s infinite ease-in-out;">
+        <div id="intro-bar" style="height:100%;width:0%;border-radius:999px;
+          background:linear-gradient(90deg,#F59E0B,#FBBF24);
+          transition:width 3s cubic-bezier(0.4,0,0.2,1);"></div>
+      </div>
+      <div style="font-family:Inter,sans-serif;font-size:10px;
+        color:rgba(255,255,255,0.2);letter-spacing:1px;text-transform:uppercase;">
+        v1.0 · 2026
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="script.js"></script>
+
+</body>
+</html>
