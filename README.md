@@ -1,6 +1,6 @@
 # Gestão da Melhoria Contínua
 
-**Classificação:** sistema interno · **Branch principal:** `main`
+**Classificação:** sistema interno · **Visibilidade recomendada:** privada · **Branch principal:** `main`
 
 ## Visão geral
 
