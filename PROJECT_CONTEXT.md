@@ -17,7 +17,6 @@ Apoiar a gestão de iniciativas de melhoria contínua e a análise de resultados
 - `style.css`: apresentação visual e responsividade.
 - `config.js`: configuração local do Supabase; não versionar.
 - `config.example.js`: modelo sem credenciais.
-- `.vscode/launch.json`: configuração de execução no VS Code.
 - `iniciar-servidor-facchini-multissistemas.bat`: inicializador Windows.
 
 ## Funcionalidades e dados
@@ -41,4 +40,4 @@ O código restringe determinadas operações conforme o perfil. A autorização 
 
 ## Revisão pública de 2026-12-13
 
-A versão atual usa exemplos sintéticos e configuração local nos pontos alterados; relatórios operacionais removidos quando indicado em PUBLICATION_REVIEW.md. SECURITY.md descreve o canal de relato. Os commits antigos não foram reescritos.
+A versão atual usa exemplos sintéticos e configuração local nos pontos alterados; relatórios operacionais removidos conforme as limitações documentadas no README.md. SECURITY.md descreve o canal de relato. Os commits antigos não foram reescritos.
