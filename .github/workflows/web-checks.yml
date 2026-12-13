@@ -1,0 +1,106 @@
+name: Verificações Web estáticas
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'audit/validacao-web-20261213']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      ENTRY_HTML: 'index.html'
+      LOCAL_CONFIG: 'yes'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verificar ferramentas
+        run: |
+          node --version
+          python3 --version
+      - name: Validar sintaxe e referências locais
+        run: |
+          python3 - <<'PY'
+          import json, os, posixpath, subprocess
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlsplit, unquote
+          
+          tracked = set(subprocess.check_output(["git","ls-files","-z"]).decode().split("\0")) - {""}
+          entry = os.environ["ENTRY_HTML"]
+          allow_config = os.environ["LOCAL_CONFIG"] == "yes"
+          errors, local_refs, checked = [], set(), 0
+          def check_js(code, label, module=False):
+              global checked
+              args = ["node"] + (["--input-type=module"] if module else []) + ["--check", "-"]
+              result = subprocess.run(args, input=code, text=True, capture_output=True)
+              checked += 1
+              if result.returncode:
+                  errors.append(f"Sintaxe JavaScript: {label}\n{result.stderr}")
+          def reference(raw, source):
+              raw = raw.strip()
+              if not raw or raw.startswith(("#","//")): return
+              url = urlsplit(raw)
+              if url.scheme or url.netloc: return
+              path = unquote(url.path)
+              if not path: return
+              target = posixpath.normpath(path.lstrip("/") if path.startswith("/") else posixpath.join(posixpath.dirname(source), path))
+              if "{" in target or "}" in target: return
+              local_refs.add(target)
+              if target in tracked: return
+              if allow_config and target == "config.js" and "config.example.js" in tracked: return
+              errors.append(f"Recurso local ausente: {source} -> {target}")
+          class Scan(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=False)
+                  self.active = False
+                  self.parts = []
+                  self.kind = ""
+                  self.line = 0
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  for name in ("src","poster") if tag in {"script","img","video","audio","source","iframe"} else ("href",) if tag=="link" else ():
+                      if attrs.get(name): reference(attrs[name],entry)
+                  if tag=="script" and not attrs.get("src"):
+                      self.kind=(attrs.get("type") or "").split(";")[0].strip().lower()
+                      self.active=True
+                      self.parts=[]
+                      self.line=self.getpos()[0]
+              def handle_data(self,data):
+                  if self.active: self.parts.append(data)
+              def handle_endtag(self,tag):
+                  if tag=="script" and self.active:
+                      self.active=False
+                      code="".join(self.parts)
+                      if self.kind in {"","module","text/javascript","application/javascript","text/ecmascript","application/ecmascript"} and code.strip():
+                          check_js(code,f"{entry}:{self.line}",self.kind=="module")
+                      elif self.kind in {"application/json","application/ld+json","importmap","speculationrules"}:
+                          try: json.loads(code)
+                          except ValueError as exc: errors.append(f"JSON embutido inválido: {entry}:{self.line}: {exc}")
+          for path in sorted(tracked):
+              if Path(path).suffix.lower() in {".js",".mjs",".cjs"} and not any(p in {"vendor","node_modules","staticfiles","libs","lib"} for p in Path(path).parts) and not path.endswith(".min.js"):
+                  result=subprocess.run(["node","--check",path],text=True,capture_output=True)
+                  checked+=1
+                  if result.returncode: errors.append(f"Sintaxe JavaScript: {path}\n{result.stderr}")
+          if entry not in tracked: errors.append(f"Entrada HTML ausente: {entry}")
+          else: Scan().feed(Path(entry).read_text(encoding="utf-8-sig"))
+          for path in sorted(tracked):
+              if path.endswith(".webmanifest") or Path(path).name=="manifest.json":
+                  try:
+                      manifest=json.loads(Path(path).read_text(encoding="utf-8-sig"))
+                      for icon in manifest.get("icons",[]):
+                          if icon.get("src"): reference(icon["src"],path)
+                  except (ValueError,AttributeError,TypeError) as exc: errors.append(f"Manifesto inválido: {path}: {exc}")
+          print(f"JavaScript: {checked} verificações; recursos locais: {len(local_refs)}.")
+          if errors: raise SystemExit("\n".join(errors))
+          print("Validação estática concluída. Nenhum serviço externo foi acessado.")
+          PY
