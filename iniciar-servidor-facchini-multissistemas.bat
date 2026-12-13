@@ -7,7 +7,7 @@ rem ==================================================================
 rem FACCHINI - INICIADOR GENERICO DE SISTEMAS
 rem
 rem IP corporativo fixo:
-rem   172.16.113.47
+rem   127.0.0.1
 rem
 rem Mapeamento fixo por pasta:
 rem
@@ -27,7 +27,7 @@ rem - Se existir portal_server.py, usa esse backend.
 rem - Caso contrario, usa Python http.server.
 rem ==================================================================
 
-set "PORTAL_IP=172.16.113.47"
+set "PORTAL_IP=127.0.0.1"
 set "PORTAL_PORT="
 set "SYSTEM_NAME="
 set "SERVER_MODE=STATIC"

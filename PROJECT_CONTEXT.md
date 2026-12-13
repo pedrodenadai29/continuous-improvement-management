@@ -38,3 +38,7 @@ O código restringe determinadas operações conforme o perfil. A autorização 
 - Não versionar chaves, tokens ou credenciais.
 - Configurar RLS e permissões compatíveis com os perfis.
 - A planilha de entrada original contém identificação de autores e foi mantida fora do repositório; utilizar dados minimizados para testes.
+
+## Revisão pública de 2026-12-13
+
+A versão atual usa exemplos sintéticos e configuração local nos pontos alterados; relatórios operacionais removidos quando indicado em PUBLICATION_REVIEW.md. SECURITY.md descreve o canal de relato. Os commits antigos não foram reescritos.
