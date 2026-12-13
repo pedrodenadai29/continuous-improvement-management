@@ -57,3 +57,53 @@ jobs:
           assert.equal(XLSX.utils.sheet_to_json(parsed.Sheets.Resumo)[0].Código,'00007');
           console.log('SheetJS 0.20.3: leitura, escrita, códigos textuais, números, datas e duas abas aprovados.');
           JS
+      - name: Verificar distribuição jsPDF fixada no HTML
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path('index.html').read_text(encoding='utf-8-sig')
+          assert 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js' in html
+          assert 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js' not in html
+          PY
+          mkdir -p "$RUNNER_TEMP/pdf-smoke"
+          curl --fail --silent --show-error --location --retry 2 --max-time 90 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js' --output "$RUNNER_TEMP/pdf-smoke/jspdf.js"
+      - name: Testar geração de PDF no Chrome com dados sintéticos
+        run: |
+          cat > "$RUNNER_TEMP/pdf-smoke/index.html" <<'HTML'
+          <!doctype html><html lang="pt-BR"><meta charset="utf-8">
+          <body><pre id="status">PENDING</pre>
+          <script src="jspdf.js"></script>
+          <script>
+          const status = document.getElementById('status');
+          try {
+            const {jsPDF} = window.jspdf;
+            if (jsPDF.version !== '4.2.1') throw Error('Versão inesperada');
+            const doc = new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+            doc.setFont('helvetica','bold');
+            doc.setFontSize(16);
+            doc.setTextColor(30,30,30);
+            doc.setFillColor(220,220,220);
+            doc.setDrawColor(10,10,10);
+            doc.setLineWidth(0.3);
+            doc.roundedRect(10,10,180,20,2,2,'FD');
+            doc.text('Relatório sintético - Aço',15,22);
+            doc.setFont('helvetica','normal');
+            doc.text(doc.splitTextToSize('Exemplo de descrição com acentuação.',150),15,40);
+            doc.lines([[20,0],[0,5]],15,45);
+            doc.addPage();
+            const canvas = document.createElement('canvas');
+            canvas.width = 64; canvas.height = 32;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#336699'; ctx.fillRect(0,0,64,32);
+            doc.addImage(canvas.toDataURL('image/png'),'PNG',15,15,40,20);
+            const bytes = new Uint8Array(doc.output('arraybuffer'));
+            const signature = new TextDecoder().decode(bytes.slice(0,5));
+            if(signature !== '%PDF-' || bytes.length < 1000 || doc.getNumberOfPages() !== 2) throw Error('PDF inválido');
+            status.textContent = 'PASS: jsPDF 4.2.1 - texto, formas, imagem PNG e duas páginas';
+          } catch(err) { status.textContent = 'FAIL: '+err.message; }
+          </script></body></html>
+          HTML
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME"
+          "$CHROME" --headless --disable-gpu --disable-dev-shm-usage --no-sandbox --dump-dom --user-data-dir="$RUNNER_TEMP/chrome-pdf-smoke" "file://$RUNNER_TEMP/pdf-smoke/index.html" > "$RUNNER_TEMP/pdf-smoke/result.html"
+          grep -F '<pre id="status">PASS: jsPDF 4.2.1 - texto, formas, imagem PNG e duas páginas</pre>' "$RUNNER_TEMP/pdf-smoke/result.html"
