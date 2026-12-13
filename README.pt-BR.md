@@ -2,7 +2,7 @@
 
 **Demonstração:** Frontend de portfólio; requer configuração própria do serviço de dados para as funções integradas.
 
-**Validações:** [GitHub Actions](https://github.com/pedrodenadai29/melhoria-continua/actions)
+**Validações:** [GitHub Actions](https://github.com/pedrodenadai29/continuous-improvement-management/actions)
 
 ## Visão geral
 
