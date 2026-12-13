@@ -1,47 +1,36 @@
-# Gestão da Melhoria Contínua
+# Continuous Improvement Management
 
-**Demonstração:** Frontend de portfólio; requer configuração própria do serviço de dados para as funções integradas.
+[Português (Brasil)](README.pt-BR.md) · [Automated checks](https://github.com/pedrodenadai29/melhoria-continua/actions) · [Visual portfolio](https://github.com/pedrodenadai29/pedrodenadai29/blob/main/docs/portfolio-previews.md)
 
-**Validações:** [GitHub Actions](https://github.com/pedrodenadai29/melhoria-continua/actions)
+## Overview
 
-## Visão geral
+Web application for consolidating continuous improvement initiatives and tracking action status, performance indicators and outcomes by plant, sector, class and responsible role. Public frontend demonstration; integrated features require an authorized data service.
 
-Aplicação web para consolidar iniciativas de melhoria contínua, acompanhar indicadores e apoiar a gestão de ações e resultados por unidade, setor, classe e responsável.
+## Features
 
-## Funcionalidades
+- Management dashboards, filters, spreadsheet import and initiative lookup.
+- Savings, points and status indicators; breakdowns by plant, sector, class and responsible person.
+- Rankings, exportable reports and supporting images.
+- Analyst, manager and audit-manager profiles; inactivity-based session expiry.
 
-- Dashboard gerencial com indicadores e filtros.
-- Importação de planilhas e consulta de iniciativas.
-- Indicadores de economia, pontos gerados e status.
-- Visões por centro fabril, setor, classe e responsável.
-- Ranking e relatórios exportáveis.
-- Upload e visualização de imagens de apoio.
-- Perfis de analista, gerente e gerente de auditoria.
-- Controle de sessão e encerramento por inatividade.
+## Visual demonstration
 
-## Tecnologias e arquitetura
+The integrated dashboard requires an authorized data-service setup. A standalone screenshot has not been verified; no production data will be used for the public gallery.
 
-HTML5, CSS3 e JavaScript; Supabase JS e PostgreSQL; SheetJS/XLSX; localStorage/sessionStorage para preferências e estado de interface; bibliotecas de gráficos e exportação carregadas pelo HTML.
+## Technology stack
 
-## Requisitos e execução
+HTML, CSS, JavaScript, Supabase JS, PostgreSQL, SheetJS/XLSX, browser storage, chart and export libraries.
 
-Requer navegador moderno e acesso ao projeto Supabase autorizado. Em Windows, execute `iniciar-servidor-facchini-multissistemas.bat` a partir da pasta do sistema.
+## Installation and usage
 
-## Configuração
+Requires a modern browser and an authorized Supabase project. On Windows, use `iniciar-servidor-facchini-multissistemas.bat`. Copy `config.example.js` to `config.js`, configure `SUPABASE_URL` and the public/publishable key, and validate RLS and permissions. Keep the local configuration outside Git.
 
-Copie `config.example.js` para `config.js` e configure `SUPABASE_URL` e a chave pública/publishable autorizada. Configure RLS e permissões no Supabase. Nunca utilize chave `service_role` no navegador ou no repositório. `config.js` é configuração local e não deve ser versionado.
+## Data, security and limitations
 
-## Dados, segurança e privacidade
+The operational spreadsheet and contributor records are excluded. Use authorized, minimized data only. Frontend role controls do not replace database authorization or RLS. Never use service-role credentials in the browser. Do not treat a frontend preview as integrated acceptance testing.
 
-A planilha `GERENCIAL GERAL.xlsm` contém registros operacionais e identificação de autores; permanece fora do Git. Utilize somente cópias autorizadas e minimizadas. Os perfis e controles do frontend não substituem políticas RLS e autorização efetiva no banco.
+## Project documentation
 
-## Testes e documentação
+[Project context](PROJECT_CONTEXT.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
-Consulte `PROJECT_CONTEXT.md` e `CHANGELOG.md` para arquitetura, decisões e histórico. Valide as políticas do Supabase e os fluxos de cada perfil no ambiente autorizado antes de uso operacional.
-
-## Estrutura principal
-
-- `index.html`: interface, navegação, painéis e modais.
-- `script.js`: estado, perfis, sessão, importações, indicadores e exportações.
-- `style.css`: apresentação e responsividade.
-- `config.example.js`: modelo de configuração sem credenciais.
+The original Portuguese documentation is preserved in [README.pt-BR.md](README.pt-BR.md), including additional configuration details and limitations.
