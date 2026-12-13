@@ -1,0 +1,59 @@
+name: Compatibilidade da biblioteca de planilhas
+
+on:
+  pull_request:
+    paths: ['index.html', '.github/workflows/spreadsheet-checks.yml']
+  push:
+    branches: [main, 'audit/planilhas-seguras-20261213']
+    paths: ['index.html', '.github/workflows/spreadsheet-checks.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Obter a distribuição oficial fixada no HTML
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path('index.html').read_text(encoding='utf-8-sig')
+          assert 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js' in html
+          assert 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js' not in html
+          PY
+          curl --fail --silent --show-error --location --retry 2 --max-time 90 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js' --output "$RUNNER_TEMP/xlsx.cjs"
+      - name: Testar leitura e escrita de planilha sintética
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const XLSX = require(process.env.RUNNER_TEMP + '/xlsx.cjs');
+          assert.equal(XLSX.version, '0.20.3');
+          const wb = XLSX.utils.book_new();
+          const ws = XLSX.utils.aoa_to_sheet([
+            ['Código','Descrição','Quantidade','Data'],
+            ['00123','Aço',12.5,new Date(2026,11,13)],
+            ['00001','Peça',0,new Date(2026,11,14)]
+          ], {cellDates:true});
+          XLSX.utils.book_append_sheet(wb, ws, 'Dados');
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{Código:'00007',Quantidade:3}]), 'Resumo');
+          const bytes = XLSX.write(wb, {bookType:'xlsx',type:'array',compression:true});
+          const parsed = XLSX.read(bytes, {type:'array',cellDates:true});
+          assert.deepEqual(parsed.SheetNames,['Dados','Resumo']);
+          const rows = XLSX.utils.sheet_to_json(parsed.Sheets.Dados,{header:1,defval:''});
+          assert.equal(rows[1][0],'00123');
+          assert.equal(rows[1][1],'Aço');
+          assert.equal(rows[1][2],12.5);
+          assert.equal(rows[1][3].getFullYear(),2026);
+          assert.equal(rows[2][0],'00001');
+          assert.equal(rows[2][2],0);
+          const formatted = XLSX.utils.sheet_to_json(parsed.Sheets.Dados,{header:1,defval:'',raw:false});
+          assert.equal(formatted[1][0],'00123');
+          assert.equal(XLSX.utils.sheet_to_json(parsed.Sheets.Resumo)[0].Código,'00007');
+          console.log('SheetJS 0.20.3: leitura, escrita, códigos textuais, números, datas e duas abas aprovados.');
+          JS
