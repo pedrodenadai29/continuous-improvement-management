@@ -1,6 +1,8 @@
 # Gestão da Melhoria Contínua
 
-**Classificação:** sistema interno · **Visibilidade:** pública · **Branch principal:** `main`
+**Demonstração:** Frontend de portfólio; requer configuração própria do serviço de dados para as funções integradas.
+
+**Validações:** [GitHub Actions](https://github.com/pedrodenadai29/melhoria-continua/actions)
 
 ## Visão geral
 
